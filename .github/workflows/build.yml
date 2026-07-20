@@ -1,0 +1,47 @@
+name: Build PixelCapture
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Unzip project (if uploaded as a single zip)
+        run: |
+          if [ -f "PixelCapture.zip" ]; then
+            echo "Found PixelCapture.zip at repo root, extracting..."
+            unzip -o PixelCapture.zip -d extracted
+            if [ -d "extracted/PixelCapture" ]; then
+              cp -rn extracted/PixelCapture/. .
+            else
+              cp -rn extracted/. .
+            fi
+          else
+            echo "No zip found, assuming files were uploaded directly."
+          fi
+
+      - name: Show project structure (for debugging)
+        run: ls -la && find src -maxdepth 3 2>/dev/null || echo "src/ not found yet"
+
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.8
+
+      - name: Build mod jar
+        run: ./gradlew build --no-daemon
+
+      - name: Upload built jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelCapture-jar
+          path: build/libs/*.jar
